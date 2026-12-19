@@ -61,19 +61,23 @@ nav button span{font-size:20px}nav button small{font-size:10px}nav button.on{col
 .app{height:100dvh}header{padding-top:max(12px,env(safe-area-inset-top))}nav{padding-bottom:env(safe-area-inset-bottom)}
 .acceso{padding-top:max(24px,env(safe-area-inset-top))}button{font-size:14px;cursor:pointer}input{font-size:16px}
 .tira button,.fila button{flex:none}.panel input:not([type=range]):not([type=checkbox]),.panel select{width:100%;margin:4px 0}
+.mini.oculta{--a:#334155;--b:#090d16;--r:#94a3b8}.mini .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 2px}
+.fila .mini{flex:none}.cancha{padding:10px 4px}.linea{align-items:center}.cancha.c5 .mini{width:56px;font-size:10px}
 </style></head><body><div id="app"></div><script>
 const URL_SB="https://zqwuecwqfnsuvoeweihb.supabase.co",KEY="sb_publishable_E11b4P8T5qRkaQxqZfh3dg_vLquZsnI";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const POS=['PO','DFC','LD','LI','MCD','MC','MCO','ED','EI','DC'],ARCO=['EST','PAR','SAQ','REF','VEL','POS'];
+const POS=['PO','DFC','LD','LI','CAD','CAI','MCD','MC','MCO','MD','MI','ED','EI','SD','DC'],ARCO=['EST','PAR','SAQ','REF','VEL','POS'];
 const PAISES=['🇦🇷','🇺🇾','🇧🇷','🇨🇱','🇨🇴','🇲🇽','🇪🇸','🇮🇹','🇵🇾','🇧🇴','🇵🇪','🇻🇪'];
-const FORM={'2-3-1':[[3,1],[2,3],[1,2],[0,1]],'3-2-1':[[3,1],[2,2],[1,3],[0,1]],'2-2-2':[[3,2],[2,2],[1,2],[0,1]]};
-const PESOS=[[.25,.20,.10,.25,.05,.15],[.15,0,.10,.10,.40,.25],[.05,.15,.30,.25,.15,.10],[.25,.35,.10,.20,0,.10]];
-const linea=p=>p==='PO'?0:['DFC','LD','LI'].includes(p)?1:['MCD','MC','MCO'].includes(p)?2:3;
-const ovr=(p,s)=>Math.round(s.reduce((a,v,i)=>a+v*PESOS[linea(p)][i],0)+1e-9);
+const FORMS={F11:['4-4-2','4-3-3','4-2-3-1','3-5-2','3-4-3','5-3-2'],F9:['3-3-2','3-2-3','2-4-2','3-4-1','4-3-1'],F7:['2-3-1','3-2-1','2-2-2','1-3-2']};
+const PESOS=[[.25,.20,.10,.25,.05,.15],[.05,0,.10,.05,.55,.25],[.20,.05,.20,.15,.30,.10],[.05,.15,.40,.25,.10,.05],[.30,.20,.15,.30,0,.05],[.20,.40,.05,.20,0,.15],[.25,.05,.20,.15,.20,.15],[.25,.10,.30,.25,.05,.05],[.20,.30,.20,.25,0,.05]];
+const LN={PO:0,DFC:1,LD:1,LI:1,CAD:1,CAI:1,MCD:2,MC:2,MCO:2,MD:2,MI:2,ED:3,EI:3,SD:3,DC:3},GP={PO:0,DFC:1,LD:2,LI:2,MCD:3,MC:3,MCO:3,ED:4,EI:4,DC:5,CAD:6,CAI:6,MD:7,MI:7,SD:8};
+const linea=p=>LN[p];
+const gpos=p=>GP[p];
+const ovr=(p,s)=>Math.round(s.reduce((a,v,i)=>a+v*PESOS[gpos(p)][i],0)+1e-9);
 const semana=(d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+1)%7));return x};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-let S={pant:0,tab:0,js:[],cs:{},mis:[],val:[50,50,50,50,50,50],mov:[0,0,0,0,0,0],form:'2-3-1',orden:'ovr',mezcla:0,usr:'',reg:false,apodo:'',pos:'MC'};
+let S={pant:0,tab:0,js:[],cs:{},mis:[],val:[50,50,50,50,50,50],mov:[0,0,0,0,0,0],form:'',modo:'',orden:'ovr',mezcla:0,usr:'',reg:false,apodo:'',pos:'MC'};
 const clave_mal=!/^[A-Za-z0-9_.\-]+$/.test(KEY)||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(URL_SB);
 const conf_ok=!URL_SB.startsWith('PEGAR')&&!KEY.startsWith('PEGAR')&&!clave_mal;
 
@@ -101,7 +105,20 @@ const media=j=>carta(j)?.ovr??60,cant=j=>S.cs[j.id]?.votos||0;
 const yaVoto=j=>S.mis.some(v=>v.objetivo===j.id&&v.semana>=ymd(semana()));
 const siglas=j=>j.pos==='PO'?ARCO:S.g.siglas;
 const rareza=c=>!c?'oculta':c.ovr<65?'bronce':c.ovr<75?'plata':c.ovr<85?'orob':c.ovr<90?'totw':'toty';
-const ideal=(l,n)=>miembros().filter(j=>linea(j.pos)===l&&carta(j)).sort((a,b)=>carta(b).ovr-carta(a).ovr).slice(0,n);
+const MIN=()=>S.g?.min_votos||3,nv=n=>n+(n===1?' voto':' votos'),nom=id=>S.js.find(j=>j.id===id)?.nombre||'¿?';
+const modoAct=()=>S.modo||(miembros().length>=11?'F11':miembros().length>=9?'F9':'F7');
+const formAct=()=>{const m=modoAct();return FORMS[m].includes(S.form)?S.form:FORMS[m][0]};
+function armar(f){
+  const n=f.split('-').map(Number),filas=[[0,1],...n.map((c,i)=>[i===0?1:i===n.length-1?3:2,c])].map(([r,c])=>({r,c,j:[]}));
+  const libres=[...miembros()].sort((a,b)=>media(b)-media(a)||a.nombre.localeCompare(b.nombre)),asig=[[],[],[],[]];
+  const cupo=r=>filas.filter(x=>x.r===r).reduce((t,x)=>t+x.c,0);
+  const dist=(j,r)=>Math.abs(linea(j.pos)-r)+((linea(j.pos)===0)!==(r===0)?3:0);
+  const tomar=(j,r)=>{asig[r].push(j);libres.splice(libres.indexOf(j),1)};
+  for(let r=0;r<4;r++)libres.filter(j=>linea(j.pos)===r).slice(0,cupo(r)).forEach(j=>tomar(j,r));
+  for(let r=0;r<4;r++)while(asig[r].length<cupo(r)&&libres.length)tomar([...libres].sort((a,b)=>dist(a,r)-dist(b,r)||media(b)-media(a))[0],r);
+  const ORD=['CAI','LI','DFC','LD','CAD','MI','MCD','MC','MCO','MD','EI','SD','DC','ED','PO'];
+  for(let r=0;r<4;r++){const t=asig[r].sort((a,b)=>ORD.indexOf(a.pos)-ORD.indexOf(b.pos));filas.filter(x=>x.r===r).forEach(x=>{x.j=Array.from({length:x.c},()=>t.shift()||null)})}
+  return{filas,banco:libres}}
 const mediaGrupo=()=>{const t=miembros().map(j=>carta(j)?.ovr).filter(x=>x!=null).sort((a,b)=>b-a).slice(0,7);return t.length?Math.floor(t.reduce((a,b)=>a+b)/t.length):0};
 const estrellas=m=>{const n=Math.max(0,Math.min(5,Math.floor((m-45)/10)));return '★'.repeat(n)+'☆'.repeat(5-n)};
 async function cargar(){
@@ -117,6 +134,7 @@ async function refrescar(){
   S.g=(await leer('grupos'))[0];
   S.cs=Object.fromEntries((await leer('player_cards')).map(c=>[c.player_id,c]));
   S.mis=await leer('votos','select=objetivo,semana,stats');
+  S.vAdm=yo.es_admin?await rpc('admin_ver_votos').catch(()=>[]):[];
   if(!S.siglasEd)S.siglasEd=[...S.g.siglas];
   if(S.cfgN==null){S.cfgN=S.g.nombre;S.cfgA=S.g.requiere_aprobacion}}
 
@@ -145,6 +163,31 @@ async function exportar(j){
   if(navigator.canShare&&navigator.canShare({files:[file]}))await navigator.share({files:[file]}).catch(()=>{});
   else{const l=document.createElement('a');l.href=URL.createObjectURL(blob);l.download=file.name;l.click()}}
 
+async function iniciarPub(tk,desdeLink){
+  S.pub=tk;S.pubCarga=1;S.pubErr=null;S.vistoId=null;S.aviso=null;render();
+  if(!conf_ok)return;
+  try{await cargarPub()}catch(e){
+    if(!desdeLink){S.pub=null;S.pubCarga=0;S.aviso={t:e.message,mal:1};render();return}
+    S.pubErr=e.message}
+  S.pubCarga=0;render();
+  if(!S.pubTm)S.pubTm=setInterval(async()=>{if(!S.pub||document.hidden||S.pubErr)return;try{await cargarPub();render()}catch{}},60000)}
+async function cargarPub(){
+  const d=await api('POST','/rest/v1/rpc/vista_publica',{p_token:S.pub},{auth:false});
+  if(!d)throw new Error('Este enlace no existe o el administrador lo desactivó.');
+  S.g={nombre:d.nombre,siglas:d.siglas,min_votos:d.min_votos};
+  S.js=d.jugadores.map(j=>({...j,aprobado:true}));
+  S.cs=Object.fromEntries(d.jugadores.map(j=>[j.id,{player_id:j.id,votos:j.votos,ovr:j.ovr,avg_stats:j.avg_stats}]))}
+function vPublico(){
+  const cab='<header><div class="logo">FUT<span>AMIGOS</span></div><div class="chips"><span class="chip">👀 Vista pública</span></div></header>',
+  pie='<nav><button onclick="location.href=location.pathname"><span>🔑</span><small>Entrar o crear cuenta</small></button></nav>',
+  av=S.aviso?`<div class="aviso ${S.aviso.mal?'mal':''}" onclick="S.aviso=null;render()">${esc(S.aviso.t)}</div>`:'',
+  mk=c=>`<div class="app">${cab}${av}<main>${c}</main>${pie}</div>`;
+  if(!conf_ok)return mk('<p class="aviso mal">Falta pegar la URL y la clave de Supabase en index.html</p>');
+  if(S.pubErr)return mk(`<p class="aviso mal">${esc(S.pubErr)}</p>`);
+  if(S.pubCarga)return mk('<p>Cargando…</p>');
+  const v=S.js.find(j=>j.id===S.vistoId);
+  return mk(v?`${btn('← Volver al plantel','A.ver(null)')}<div class="centro">${tarjeta(v,'grande')}</div>${btn('Compartir carta como imagen',`A.exportar('${v.id}')`,'oro')}`:`<h3>${esc(S.g.nombre)}</h3>${vPlantel()}`)}
+
 /* ---------- vistas ---------- */
 const btn=(t,f,c='')=>`<button class="${c}" onclick="${f}">${t}</button>`;
 function vAcceso(){
@@ -153,7 +196,8 @@ function vAcceso(){
   if(p===1)return `<div class="panel"><h3>${S.reg?'Crear cuenta':'Entrar'}</h3>
     <label>Usuario<input id="usr" value="${esc(S.usr)}" autocapitalize="none" autocomplete="username" placeholder="ej: santi_10"></label>
     <label>Contraseña<input id="pas" type="password" autocomplete="${S.reg?'new-password':'current-password'}" placeholder="mínimo 8 caracteres"></label>
-    ${btn(S.reg?'Registrarme':'Entrar','A.acceder()','oro')}${btn(S.reg?'Ya tengo cuenta':'No tengo cuenta','A.reg()','link')}</div>`;
+    ${btn(S.reg?'Registrarme':'Entrar','A.acceder()','oro')}${btn(S.reg?'Ya tengo cuenta':'No tengo cuenta','A.reg()','link')}</div>
+    <div class="panel"><h3>👀 Entrar como invitado</h3><p><small>Solo para mirar: no se puede votar ni cambiar nada. Pegá el link o el código de invitado que te pasó el administrador.</small></p><input id="inv" placeholder="Link o código de invitado" autocapitalize="none">${btn('Mirar el plantel','A.invitado()','oro')}</div>`;
   if(p===2)return `<div class="panel"><h3>Tu carta</h3><label>Apodo (2 a 12 letras)<input id="apodo" maxlength="12" value="${esc(S.apodo)}"></label>
     <label>Posición<select id="pos">${POS.map(x=>`<option ${x===S.pos?'selected':''}>${x}</option>`).join('')}</select></label></div>
     <div class="panel"><h3>Entrar a un grupo</h3><input id="cod" maxlength="6" placeholder="Código de 6 caracteres" autocapitalize="characters">${btn('Unirme','A.unirse()','oro')}</div>
@@ -165,15 +209,20 @@ function vInicio(){
   const lg=[['Primer voto enviado',S.mis.length>0],['Valoraste a todos esta semana',miembros().filter(j=>j.id!==yo.id).length>0&&miembros().filter(j=>j.id!==yo.id).every(yaVoto)],['Tu carta ya está revelada',!!carta(yo)],['Carta de élite (85+)',(carta(yo)?.ovr||0)>=85],['Mejor media del grupo',!!carta(yo)&&Math.max(...miembros().map(j=>carta(j)?.ovr||0))===carta(yo).ovr]];
   return `<div class="hero"><small>${esc(S.g.nombre.toUpperCase())} · NUEVA FECHA DE VOTOS EN</small><h2>${d} d ${h} h</h2><p>${falta?`Te faltan ${falta} compañeros por valorar`:'✅ Ya valoraste a todos'}</p>${btn('Ir a votar','A.tab(2)','oro')}</div>
   ${yo.es_admin&&pendientes().length?`<div class="aviso" onclick="A.tab(4)">🔔 ${pendientes().length} solicitud(es) para aprobar</div>`:''}
-  <h3>Carta de la semana</h3>${mejor?`<div class="centro" onclick="A.ver('${mejor.id}')">${tarjeta(mejor)}</div>`:'<p>Aún no hay cartas reveladas: se necesitan 3 votos por jugador.</p>'}
+  <h3>Carta de la semana</h3>${mejor?`<div class="centro" onclick="A.ver('${mejor.id}')">${tarjeta(mejor)}</div>`:`<p>Aún no hay cartas reveladas: se necesitan ${nv(MIN())} por jugador.</p>`}
   <h3>Logros</h3><div class="panel">${lg.map(([t,ok])=>`<div class="logro ${ok?'ok':''}">${ok?'🏆':'🔒'} ${t}</div>`).join('')}</div>`}
 function vPlantel(){
   let h=`<div class="fila">${btn('Plantilla','S.cancha=0;render()',S.cancha?'':'on')}${btn('Formación','S.cancha=1;render()',S.cancha?'on':'')}</div>`;
   if(!S.cancha){const o=S.orden,l=[...miembros()].sort((a,b)=>o==='pos'?POS.indexOf(a.pos)-POS.indexOf(b.pos):o==='votos'?cant(b)-cant(a):(carta(b)?.ovr||0)-(carta(a)?.ovr||0));
     return h+`<select onchange="S.orden=this.value;render()">${[['ovr','Por media'],['pos','Por posición'],['votos','Por votos']].map(([v,t])=>`<option value="${v}" ${v===o?'selected':''}>${t}</option>`).join('')}</select>
     <div class="grilla">${l.map(j=>`<div onclick="A.ver('${j.id}')">${tarjeta(j,'chica')}<small>${cant(j)} votos</small></div>`).join('')}</div>`}
-  return h+`<div class="fila">${Object.keys(FORM).map(f=>btn(f,`S.form='${f}';render()`,S.form===f?'on':'')).join('')}</div><div class="cancha">${FORM[S.form].map(([l,n])=>{const t=ideal(l,n);
-    return `<div class="linea">${Array.from({length:n},(_,k)=>t[k]?`<div class="mini ${rareza(carta(t[k]))}" onclick="A.ver('${t[k].id}')"><b>${carta(t[k]).ovr}</b><span>${esc(t[k].pos)}</span><span>${esc(t[k].nombre)}</span></div>`:'<div class="mini vacio"><b>?</b></div>').join('')}</div>`}).join('')}</div>`}
+  const modo=modoAct(),f=formAct(),{filas,banco}=armar(f),xi=filas.flatMap(r=>r.j.filter(Boolean)),m=xi.length?Math.floor(xi.reduce((t,j)=>t+media(j),0)/xi.length):0;
+  const mini=j=>j?`<div class="mini ${rareza(carta(j))}" onclick="A.ver('${j.id}')"><b>${carta(j)?carta(j).ovr:'?'}</b><span>${esc(j.pos)}</span><span class="nm">${esc(j.nombre)}</span></div>`:'<div class="mini vacio"><b>?</b></div>';
+  return h+`<div class="fila">${Object.keys(FORMS).map(k=>btn(k,`S.modo='${k}';render()`,modo===k?'on':'')).join('')}</div>
+  <div class="fila">${FORMS[modo].map(x=>btn(x,`S.form='${x}';render()`,f===x?'on':'')).join('')}</div>
+  <p><small>Media del equipo: <b>${m}</b> · Las cartas ocultas cuentan como 60.</small></p>
+  <div class="cancha ${filas.some(r=>r.c>=5)?'c5':''}" style="min-height:${Math.max(460,filas.length*110)}px">${[...filas].reverse().map(r=>`<div class="linea">${r.j.map(mini).join('')}</div>`).join('')}</div>
+  ${banco.length?`<h3>Suplentes</h3><div class="fila">${banco.map(mini).join('')}</div>`:''}`}
 const tono=i=>!S.mov[i]?'#64748b':S.val[i]<50?'#f43f5e':S.val[i]<75?'#fbbf24':S.val[i]<90?'#34d399':'#38bdf8';
 function vVotar(){
   const o=miembros().filter(x=>x.id!==S.yo.id),ob=o.find(x=>x.id===S.obj);
@@ -198,13 +247,18 @@ function vYo(){
   <label>Foto<input type="file" accept="image/*" onchange="A.foto(this)"></label>
   ${[['zoom','Zoom',.8,2.2,.05],['x','Horizontal',-40,40,1],['y','Vertical',-40,40,1]].map(([k,t,a,b,s])=>`<label>${t}<input type="range" min="${a}" max="${b}" step="${s}" value="${yo[k]}" oninput="A.ajuste('${k}',this.value)"></label>`).join('')}
   ${btn('Guardar mi perfil','A.guardar()','oro')}</div>
-  <div class="panel"><h3>Grupo ${esc(S.g.nombre)}</h3><p>Código para invitar: <b class="codigo">${esc(S.g.codigo)}</b></p><p>Un voto por compañero por semana (reinicia el sábado). Sin autovoto. La carta se revela con 3 votos.</p>
+  <div class="panel"><h3>Grupo ${esc(S.g.nombre)}</h3><p>Código para invitar: <b class="codigo">${esc(S.g.codigo)}</b></p><p>Un voto por compañero por semana (reinicia el sábado). Sin autovoto. La carta se revela con ${nv(MIN())}.</p>
   ${ios?'<p>📲 En iPhone: tocá Compartir y luego "Agregar a pantalla de inicio" para usarla como app.</p>':''}</div>`;
-  if(yo.es_admin){const cf=(k,t)=>S.conf===k?'¿Seguro?':t;
+  if(yo.es_admin){const cf=(k,t)=>S.conf===k?'¿Seguro?':t,vs=(S.vAdm||[]).filter(v=>v.votante===S.vv),fe=d=>d.split('-').reverse().slice(0,2).join('/'),link=S.g.vista_token?location.origin+location.pathname+'?v='+S.g.vista_token:'';
     h+=`<div class="panel"><h3>🛡️ Administración</h3>${pendientes().map(p=>`<div class="miembro">${esc(p.nombre)} (${esc(p.pos)}) ${btn('Aprobar',`A.admin('resolver_ingreso',{p_jugador:'${p.id}',p_ok:true},'Aprobado')`,'ok')}${btn('Rechazar',`A.admin('resolver_ingreso',{p_jugador:'${p.id}',p_ok:false},'Rechazado')`)}</div>`).join('')||'<p>No hay solicitudes pendientes.</p>'}
     <h3>Grupo</h3><label>Nombre<input id="cn" maxlength="30" value="${esc(S.cfgN)}"></label><label><input type="checkbox" id="ca" ${S.cfgA?'checked':''}> Los nuevos requieren mi aprobación</label>
     ${btn('Guardar','A.config(0)')}${btn('Código nuevo','A.config(1)')}
+    <h3>Vista pública</h3><p><small>Un link para mostrar el plantel a quien no es del grupo. Ven nombres, fotos y cartas reveladas; nunca los votos ni el código del grupo.</small></p>
+    ${link?`<input readonly value="${esc(link)}" onclick="this.select()">${btn('Copiar link','A.copiar()')}<p><small>Código de invitado (para "Entrar como invitado"): <b style="word-break:break-all">${esc(S.g.vista_token)}</b></small></p>${btn('Link nuevo (el anterior deja de funcionar)','A.vista(true,true)')}${btn('Apagar','A.vista(false,false)','mal')}`:btn('Activar vista pública','A.vista(true,false)')}
+    <h3>Votos mínimos para revelar la carta</h3><select id="cm">${[1,2,3].map(n=>`<option value="${n}" ${n===MIN()?'selected':''}>${n}</option>`).join('')}</select>${btn('Guardar mínimo','A.minVotos()')}<p><small>Con 1 voto, el dueño de la carta puede deducir quién votó.</small></p>
     <h3>Atributos de la liga</h3><div class="siglas">${S.siglasEd.map((s,i)=>`<input class="sg" maxlength="3" value="${esc(s)}">`).join('')}</div>${btn('Guardar atributos','A.siglas()')}
+    <h3>Votos enviados (borrar si alguien se equivocó)</h3><select onchange="S.vv=this.value;render()"><option value="">Elegí quién votó…</option>${miembros().map(m=>`<option value="${m.id}" ${m.id===S.vv?'selected':''}>${esc(m.nombre)}</option>`).join('')}</select>
+    ${S.vv?(vs.length?vs.map(v=>`<div class="miembro">Votó a ${esc(nom(v.objetivo))} <small>(semana del ${fe(v.semana)})</small> ${btn(cf('bv'+v.objetivo,'Borrar voto'),`A.conf('bv${v.objetivo}','admin_borrar_voto',{p_votante:'${v.votante}',p_objetivo:'${v.objetivo}'},'Voto borrado')`,'mal')}</div>`).join('')+btn(cf('bt'+S.vv,'Borrar todos sus votos'),`A.conf('bt${S.vv}','admin_borrar_votos_de',{p_votante:'${S.vv}'},'Votos borrados')`,'mal'):'<p>Todavía no envió votos.</p>'):''}
     <h3>Miembros</h3>${miembros().filter(m=>m.id!==yo.id).map(m=>`<div class="miembro">${esc(m.pais)} ${esc(m.nombre)} <small>${esc(m.pos)} ${m.es_admin?'· admin':''}</small>
       ${btn('Editar',`S.sel='${m.id}';render()`)}${btn(cf('rol'+m.id,m.es_admin?'Quitar admin':'Hacer admin'),`A.conf('rol${m.id}','admin_rol',{p_jugador:'${m.id}',p_admin:${!m.es_admin}},'Rol cambiado')`)}
       ${btn(cf('rei'+m.id,'Reiniciar carta'),`A.conf('rei${m.id}','admin_reiniciar_carta',{p_jugador:'${m.id}'},'Carta reiniciada')`)}${btn(cf('exp'+m.id,'Expulsar'),`A.conf('exp${m.id}','resolver_ingreso',{p_jugador:'${m.id}',p_ok:false},'Expulsado')`,'mal')}</div>
@@ -218,7 +272,7 @@ function vApp(){
   <nav>${T.map((t,i)=>`<button class="${S.tab===i?'on':''}" onclick="A.tab(${i})"><span>${I[i]}</span><small>${t}</small></button>`).join('')}</nav></div>`}
 function render(){
   const raiz=$('app');
-  raiz.innerHTML=S.pant<4?`<div class="acceso"><div class="logo grande">FUT<span>AMIGOS</span></div>${vAcceso()}${S.aviso&&S.pant<4?`<p class="aviso mal">${esc(S.aviso.t)}</p>`:''}</div>`:vApp();
+  raiz.innerHTML=S.pub?vPublico():S.pant<4?`<div class="acceso"><div class="logo grande">FUT<span>AMIGOS</span></div>${vAcceso()}${S.aviso&&S.pant<4?`<p class="aviso mal">${esc(S.aviso.t)}</p>`:''}</div>`:vApp();
   if(S.pant===4&&S.tab===2&&S.obj)A.actVoto()}
 
 /* ---------- acciones ---------- */
@@ -227,7 +281,7 @@ const tr=m=>(TR.find(([r])=>r.test(m))||[0,m])[1];
 async function hacer(f,ok){try{S.aviso=null;await f();if(ok){S.aviso={t:ok};clearTimeout(S.tm);S.tm=setTimeout(()=>{S.aviso=null;render()},4000)}}catch(e){S.aviso={t:tr(e.message),mal:1}}render()}
 const A={
   tab(i){S.tab=i;if(i===4)S.vistoId=S.yo.id;render();scrollTo(0,0)},
-  ver(id){S.vistoId=id;S.tab=4;render();scrollTo(0,0)},
+  ver(id){S.vistoId=id;if(!S.pub)S.tab=4;render();scrollTo(0,0)},
   reg(){S.reg=!S.reg;S.usr=$('usr').value;S.aviso=null;render()},
   acceder(){hacer(async()=>{S.usr=$('usr').value.trim().toLowerCase();const p=$('pas').value;
     if(!/^[a-z0-9_.]{3,20}$/.test(S.usr))throw new Error('Usuario: 3 a 20 caracteres (minúsculas, números, punto o guion bajo).');
@@ -257,10 +311,16 @@ const A={
   conf(k,fn,a,ok){if(S.conf!==k){S.conf=k;render();return}A.admin(fn,a,ok)},
   config(nuevo){A.admin('admin_config',{p_nombre:$('cn').value,p_requiere:$('ca').checked,p_nuevo_codigo:!!nuevo},nuevo?'Código renovado':'Grupo actualizado')},
   siglas(){A.admin('renombrar_siglas',{p_siglas:[...document.querySelectorAll('.sg')].map(i=>i.value.toUpperCase())},'Atributos guardados')},
+  vista(a,n){A.admin('admin_vista_publica',{p_activar:a,p_nuevo:n},a?(n?'Link renovado':'Vista pública activada'):'Vista pública apagada')},
+  copiar(){hacer(async()=>{await navigator.clipboard.writeText(location.origin+location.pathname+'?v='+S.g.vista_token)},'Link copiado')},
+  invitado(){const v=$('inv').value.trim(),m=v.match(/[?&]v=([A-Za-z0-9]+)/);if(v)iniciarPub(m?m[1]:v,false)},
+  minVotos(){A.admin('admin_min_votos',{p_min:+$('cm').value},'Mínimo actualizado')},
   editJ(id){A.admin('admin_editar',{p_jugador:id,p_nombre:$('en').value,p_pos:$('ep').value,p_pais:$('ec').value},'Jugador actualizado')}};
 
 /* ---------- inicio ---------- */
 (async()=>{
+  const tk=new URLSearchParams(location.search).get('v');
+  if(tk){await iniciarPub(tk,true);return}
   render();if(!conf_ok)return;
   try{S.refresh=localStorage.getItem('fa_r');S.pant=S.refresh&&await renovar()?(await cargar(),S.pant):1}catch(e){S.pant=1}
   render();
