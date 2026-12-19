@@ -74,7 +74,8 @@ const ovr=(p,s)=>Math.round(s.reduce((a,v,i)=>a+v*PESOS[linea(p)][i],0)+1e-9);
 const semana=(d=new Date())=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+1)%7));return x};
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 let S={pant:0,tab:0,js:[],cs:{},mis:[],val:[50,50,50,50,50,50],mov:[0,0,0,0,0,0],form:'2-3-1',orden:'ovr',mezcla:0,usr:'',reg:false,apodo:'',pos:'MC'};
-const conf_ok=!URL_SB.startsWith('PEGAR')&&!KEY.startsWith('PEGAR');
+const clave_mal=!/^[A-Za-z0-9_.\-]+$/.test(KEY)||!/^https:\/\/[a-z0-9]+\.supabase\.co$/.test(URL_SB);
+const conf_ok=!URL_SB.startsWith('PEGAR')&&!KEY.startsWith('PEGAR')&&!clave_mal;
 
 /* ---------- servidor ---------- */
 async function api(method,path,body,o={}){
@@ -147,7 +148,7 @@ async function exportar(j){
 /* ---------- vistas ---------- */
 const btn=(t,f,c='')=>`<button class="${c}" onclick="${f}">${t}</button>`;
 function vAcceso(){
-  const p=S.pant;if(!conf_ok)return '<p class="aviso mal">Falta pegar la URL y la clave de Supabase en index.html</p>';
+  const p=S.pant;if(!conf_ok)return clave_mal&&!URL_SB.startsWith('PEGAR')?'<p class="aviso mal">La URL o la clave de Supabase tienen caracteres inválidos (revisá que no queden los puntos suspensivos … ni espacios).</p>':'<p class="aviso mal">Falta pegar la URL y la clave de Supabase en index.html</p>';
   if(p===0)return '<p>Cargando…</p>';
   if(p===1)return `<div class="panel"><h3>${S.reg?'Crear cuenta':'Entrar'}</h3>
     <label>Usuario<input id="usr" value="${esc(S.usr)}" autocapitalize="none" autocomplete="username" placeholder="ej: santi_10"></label>
