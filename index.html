@@ -62,7 +62,7 @@ nav button span{font-size:20px}nav button small{font-size:10px}nav button.on{col
 .acceso{padding-top:max(24px,env(safe-area-inset-top))}button{font-size:14px;cursor:pointer}input{font-size:16px}
 .tira button,.fila button{flex:none}.panel input:not([type=range]):not([type=checkbox]),.panel select{width:100%;margin:4px 0}
 </style></head><body><div id="app"></div><script>
-const URL_SB="https://zqwuecwqfnsuvoeweihb.supabase.co",KEY="sb_publishable_…";
+const URL_SB="https://zqwuecwqfnsuvoeweihb.supabase.co",KEY="sb_publishable_E11b4P8T5qRkaQxqZfh3dg_vLquZsnI";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const POS=['PO','DFC','LD','LI','MCD','MC','MCO','ED','EI','DC'],ARCO=['EST','PAR','SAQ','REF','VEL','POS'];
@@ -221,7 +221,9 @@ function render(){
   if(S.pant===4&&S.tab===2&&S.obj)A.actVoto()}
 
 /* ---------- acciones ---------- */
-async function hacer(f,ok){try{S.aviso=null;await f();if(ok){S.aviso={t:ok};clearTimeout(S.tm);S.tm=setTimeout(()=>{S.aviso=null;render()},4000)}}catch(e){S.aviso={t:e.message,mal:1}}render()}
+const TR=[[/already registered|already been registered/i,'Ese usuario ya existe. Probá con otro o entrá con tu contraseña.'],[/invalid login/i,'Usuario o contraseña incorrectos.'],[/signups? (not allowed|are disabled)/i,'Los registros están desactivados en Supabase.'],[/email.*invalid|invalid.*email/i,'Supabase rechazó ese usuario. Probá con otro nombre.'],[/rate limit/i,'Demasiados intentos. Esperá un minuto y probá de nuevo.'],[/Failed to fetch|NetworkError/i,'No hay conexión con el servidor. Revisá tu internet.']];
+const tr=m=>(TR.find(([r])=>r.test(m))||[0,m])[1];
+async function hacer(f,ok){try{S.aviso=null;await f();if(ok){S.aviso={t:ok};clearTimeout(S.tm);S.tm=setTimeout(()=>{S.aviso=null;render()},4000)}}catch(e){S.aviso={t:tr(e.message),mal:1}}render()}
 const A={
   tab(i){S.tab=i;if(i===4)S.vistoId=S.yo.id;render();scrollTo(0,0)},
   ver(id){S.vistoId=id;S.tab=4;render();scrollTo(0,0)},
