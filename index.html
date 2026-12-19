@@ -271,8 +271,9 @@ function vApp(){
   ${S.aviso?`<div class="aviso ${S.aviso.mal?'mal':''}" onclick="S.aviso=null;render()">${esc(S.aviso.t)}</div>`:''}<main>${cuerpo}</main>
   <nav>${T.map((t,i)=>`<button class="${S.tab===i?'on':''}" onclick="A.tab(${i})"><span>${I[i]}</span><small>${t}</small></button>`).join('')}</nav></div>`}
 function render(){
-  const raiz=$('app');
+  const raiz=$('app'),mn=raiz.querySelector('main'),y=S.top?0:(mn?mn.scrollTop:0);S.top=0;
   raiz.innerHTML=S.pub?vPublico():S.pant<4?`<div class="acceso"><div class="logo grande">FUT<span>AMIGOS</span></div>${vAcceso()}${S.aviso&&S.pant<4?`<p class="aviso mal">${esc(S.aviso.t)}</p>`:''}</div>`:vApp();
+  const m2=raiz.querySelector('main');if(m2&&y)m2.scrollTop=y;
   if(S.pant===4&&S.tab===2&&S.obj)A.actVoto()}
 
 /* ---------- acciones ---------- */
@@ -280,8 +281,8 @@ const TR=[[/already registered|already been registered/i,'Ese usuario ya existe.
 const tr=m=>(TR.find(([r])=>r.test(m))||[0,m])[1];
 async function hacer(f,ok){try{S.aviso=null;await f();if(ok){S.aviso={t:ok};clearTimeout(S.tm);S.tm=setTimeout(()=>{S.aviso=null;render()},4000)}}catch(e){S.aviso={t:tr(e.message),mal:1}}render()}
 const A={
-  tab(i){S.tab=i;if(i===4)S.vistoId=S.yo.id;render();scrollTo(0,0)},
-  ver(id){S.vistoId=id;if(!S.pub)S.tab=4;render();scrollTo(0,0)},
+  tab(i){S.tab=i;if(i===4)S.vistoId=S.yo.id;S.top=1;render();scrollTo(0,0)},
+  ver(id){S.vistoId=id;if(!S.pub)S.tab=4;S.top=1;render();scrollTo(0,0)},
   reg(){S.reg=!S.reg;S.usr=$('usr').value;S.aviso=null;render()},
   acceder(){hacer(async()=>{S.usr=$('usr').value.trim().toLowerCase();const p=$('pas').value;
     if(!/^[a-z0-9_.]{3,20}$/.test(S.usr))throw new Error('Usuario: 3 a 20 caracteres (minúsculas, números, punto o guion bajo).');
@@ -324,8 +325,9 @@ const A={
   render();if(!conf_ok)return;
   try{S.refresh=localStorage.getItem('fa_r');S.pant=S.refresh&&await renovar()?(await cargar(),S.pant):1}catch(e){S.pant=1}
   render();
-  setInterval(async()=>{if(S.busy||S.pant<3||document.hidden)return;S.busy=1;
+  const firma=()=>JSON.stringify([S.pant,S.js,S.cs,S.mis,S.g,S.vAdm]);
+  setInterval(async()=>{if(S.busy||S.pant<3||document.hidden)return;S.busy=1;const antes=firma();
     try{if(S.pant===3)await cargar();else await refrescar()}catch{}S.busy=0;
-    if(!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))render()},8000)})();
+    if((firma()!==antes||S.tab===0)&&!['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))render()},8000)})();
 
 </script></body></html>
